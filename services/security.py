@@ -1,5 +1,6 @@
 
 import hashlib
+import hmac
 import os
 
 
@@ -21,15 +22,11 @@ def hash_password(password):
 # Verify Password
 def verify_password(password, stored_hash):
 
-    salt_hex, hash_hex = stored_hash.split(":")
-
-    salt = bytes.fromhex(salt_hex)
-
-    password_hash = hashlib.pbkdf2_hmac(
-        "sha256",
-        password.encode("utf-8"),
-        salt,
-        600000
-    )
-
-    return password_hash.hex() == hash_hex
+    try:
+        salt_hex, hash_hex = stored_hash.split(":", 1)
+        salt = bytes.fromhex(salt_hex)
+        expected = bytes.fromhex(hash_hex)
+    except (AttributeError, ValueError):
+        return False
+    password_hash = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 600000)
+    return hmac.compare_digest(password_hash, expected)

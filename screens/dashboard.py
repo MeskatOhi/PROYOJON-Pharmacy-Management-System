@@ -1,8 +1,46 @@
 
 import tkinter as tk
+from tkinter import messagebox
+
+from database import get_dashboard_summary
+
+
+BLUE = "#2563EB"
+BG = "#F3F6FC"
+LIGHT_BLUE = "#EFF6FF"
+TEXT = "#1E293B"
+MUTED = "#64748B"
+
+
+def _format_money(amount):
+    return f"৳{amount:,.0f}"
+
+
+def _open_module(root, module_name):
+    if module_name == "Dashboard":
+        show_dashboard(root)
+        return
+    if module_name == "Settings":
+        messagebox.showinfo("Settings", "Settings and account management are not available yet.", parent=root)
+        return
+    module_files = {
+        "Medicines": "medicines",
+        "Inventory": "inventory",
+        "Sales": "sales",
+        "Customers": "customers",
+        "Purchases": "purchases",
+        "Reports": "reports",
+    }
+    try:
+        module = __import__(f"screens.{module_files[module_name]}", fromlist=["show_screen"])
+        module.show_screen(root)
+    except (AttributeError, ImportError):
+        messagebox.showinfo(module_name, f"{module_name} is not available yet.", parent=root)
 
 
 def show_dashboard(root):
+
+    summary = get_dashboard_summary()
 
     # Clear Previous Screen
     for widget in root.winfo_children():
@@ -11,13 +49,13 @@ def show_dashboard(root):
     # Dashboard Window
     root.title("PROYOJON - Dashboard")
     root.geometry("1200x750")
-    root.configure(bg="#F3F6FC")
+    root.configure(bg=BG)
 
  
     # Main Dashboard Frame
     dashboard_frame = tk.Frame(
         root,
-        bg="#F3F6FC"
+        bg=BG
     )
 
     dashboard_frame.pack(fill="both", expand=True)
@@ -37,7 +75,7 @@ def show_dashboard(root):
         sidebar,
         text="PROYOJON",
         font=("Arial", 22, "bold"),
-        fg="#2563EB",
+        fg=BLUE,
         bg="white"
     )
 
@@ -64,7 +102,7 @@ def show_dashboard(root):
 
         menu_button = tk.Frame(
             sidebar,
-            bg="#2563EB",
+            bg=BLUE if item == "Dashboard" else "#FFFFFF",
             height=45
         )
 
@@ -80,8 +118,8 @@ def show_dashboard(root):
             menu_button,
             text=item,
             font=("Arial", 12, "bold"),
-            bg="#2563EB",
-            fg="white",
+            bg=BLUE if item == "Dashboard" else "#FFFFFF",
+            fg="white" if item == "Dashboard" else TEXT,
             anchor="w"
         )
 
@@ -90,11 +128,14 @@ def show_dashboard(root):
             expand=True,
             padx=20
         )
+        menu_label.bind("<Button-1>", lambda event, name=item: _open_module(root, name))
+        menu_button.bind("<Button-1>", lambda event, name=item: _open_module(root, name))
+        menu_label.configure(cursor="hand2")
 
     # Main Content Area
     content_area = tk.Frame(
         dashboard_frame,
-        bg="#EFF6FF"
+        bg=LIGHT_BLUE
     )
 
     content_area.pack(
@@ -118,7 +159,7 @@ def show_dashboard(root):
         header,
         text="Dashboard",
         font=("Arial", 20, "bold"),
-        fg="#2563EB",
+        fg=BLUE,
         bg="white"
     )
 
@@ -146,7 +187,7 @@ def show_dashboard(root):
     # Welcome Section
     welcome_frame = tk.Frame(
         content_area,
-        bg="#EFF6FF"
+        bg=LIGHT_BLUE
     )
     welcome_frame.pack(
         fill="x",
@@ -160,7 +201,7 @@ def show_dashboard(root):
         text="Welcome to PROYOJON!",
         font=("Arial", 22, "bold"),
         fg="#1E293B",
-        bg="#EFF6FF"
+        bg=LIGHT_BLUE
     )
     welcome_title.pack(anchor="w", padx=20, pady=(20, 5))
 
@@ -170,7 +211,7 @@ def show_dashboard(root):
         text="Manage your pharmacy easily and efficiently.",
         font=("Arial", 11),
         fg="#64748B",
-        bg="#EFF6FF"
+        bg=LIGHT_BLUE
     )
     welcome_subtitle.pack(anchor="w", padx=20, pady=(0, 20))
 
@@ -184,6 +225,23 @@ def show_dashboard(root):
         padx=30,
         pady=(0, 20)
     )
+
+    card_values = [
+        ("Total Medicines", f"{summary['total_medicines']:,}"),
+        ("Total Stock", f"{summary['total_stock']:,}"),
+        ("Low Stock", f"{summary['low_stock']:,}"),
+        ("Expiring Soon", f"{summary['expiring']:,}"),
+        ("Today's Sales", _format_money(summary["today_sales"])),
+        ("Today's Profit", _format_money(summary["today_profit"])),
+        ("Customer Due", _format_money(summary["customer_due"])),
+    ]
+    for index, (label, value) in enumerate(card_values):
+        card = tk.Frame(cards_frame, bg="white", highlightbackground="#E2E8F0", highlightthickness=1)
+        card.grid(row=index // 4, column=index % 4, sticky="nsew", padx=6, pady=6, ipady=12)
+        tk.Label(card, text=label, font=("Arial", 10), fg=MUTED, bg="white").pack(anchor="w", padx=14, pady=(10, 4))
+        tk.Label(card, text=value, font=("Arial", 19, "bold"), fg=TEXT, bg="white").pack(anchor="w", padx=14, pady=(0, 10))
+    for column in range(4):
+        cards_frame.grid_columnconfigure(column, weight=1, uniform="dashboard_card")
 
     # Recent Sales Section
     recent_frame = tk.Frame(
@@ -202,7 +260,7 @@ def show_dashboard(root):
         recent_frame,
         text="Recent Sales",
         font=("Arial", 16, "bold"),
-        fg="#1E293B",
+        fg=TEXT,
         bg="white"
     )
     recent_title.pack(anchor="w", padx=20, pady=20)
@@ -231,7 +289,7 @@ def show_dashboard(root):
             text=column,
             font=("Arial", 10, "bold"),
             fg="#64748B",
-            bg="#EFF6FF",
+            bg=LIGHT_BLUE,
             anchor="w",
             padx=12,
             pady=12
@@ -242,21 +300,13 @@ def show_dashboard(root):
             padx=1
         )
 
-    # Empty Sales Message
-    empty_label = tk.Label(
-        table_frame,
-        text="No sales records available yet.",
-        font=("Arial", 11),
-        fg="#94A3B8",
-        bg="white",
-        pady=35
-    )
-    empty_label.grid(
-        row=1,
-        column=0,
-        columnspan=5,
-        sticky="ew"
-    )
+    if not summary["recent_sales"]:
+        tk.Label(table_frame, text="No sales records available yet.", font=("Arial", 11), fg="#94A3B8", bg="white", pady=35).grid(row=1, column=0, columnspan=5, sticky="ew")
+    else:
+        for row_index, sale in enumerate(summary["recent_sales"], start=1):
+            values = (sale["sold_at"], sale["invoice_number"], sale["customer"], _format_money(sale["total"]), sale["payment_method"])
+            for column_index, value in enumerate(values):
+                tk.Label(table_frame, text=value, font=("Arial", 10), fg=TEXT, bg="white", anchor="w", padx=12, pady=10).grid(row=row_index, column=column_index, sticky="ew")
 
     # Quick Actions Section
     quick_frame = tk.Frame(
