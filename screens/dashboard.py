@@ -185,6 +185,137 @@ def show_dashboard(root):
         pady=(0, 20)
     )
 
+    # Recent Sales Section
+    recent_frame = tk.Frame(
+        content_area,
+        bg="white"
+    )
+    recent_frame.pack(
+        fill="both",
+        expand=True,
+        padx=38,
+        pady=(10, 25)
+    )
+
+    # Recent Sales Title
+    recent_title = tk.Label(
+        recent_frame,
+        text="Recent Sales",
+        font=("Arial", 16, "bold"),
+        fg="#1E293B",
+        bg="white"
+    )
+    recent_title.pack(anchor="w", padx=20, pady=20)
+
+    # Table Header Frame
+    table_frame = tk.Frame(
+        recent_frame,
+        bg="white"
+    )
+    table_frame.pack(fill="x", padx=20)
+
+    # Table Columns
+    columns = [
+        "Date",
+        "Invoice",
+        "Customer",
+        "Amount",
+        "Payment"
+    ]
+
+    for index, column in enumerate(columns):
+        table_frame.grid_columnconfigure(index, weight=1)
+
+        tk.Label(
+            table_frame,
+            text=column,
+            font=("Arial", 10, "bold"),
+            fg="#64748B",
+            bg="#EFF6FF",
+            anchor="w",
+            padx=12,
+            pady=12
+        ).grid(
+            row=0,
+            column=index,
+            sticky="ew",
+            padx=1
+        )
+
+    # Empty Sales Message
+    empty_label = tk.Label(
+        table_frame,
+        text="No sales records available yet.",
+        font=("Arial", 11),
+        fg="#94A3B8",
+        bg="white",
+        pady=35
+    )
+    empty_label.grid(
+        row=1,
+        column=0,
+        columnspan=5,
+        sticky="ew"
+    )
+
+    # Quick Actions Section
+    quick_frame = tk.Frame(
+        content_area,
+        bg="#EFF6FF"
+    )
+    quick_frame.pack(
+        fill="x",
+        padx=30,
+        pady=(0, 25)
+    )
+
+    # Quick Actions Title
+    quick_title = tk.Label(
+        quick_frame,
+        text="Quick Actions",
+        font=("Arial", 16, "bold"),
+        fg="#1E293B",
+        bg="#EFF6FF"
+    )
+    quick_title.pack(anchor="w", padx=10, pady=(10, 15))
+
+    # Quick Action Buttons Frame
+    actions_frame = tk.Frame(
+        quick_frame,
+        bg="#EFF6FF"
+    )
+    actions_frame.pack(fill="x", padx=5)
+
+    # Quick Action Buttons
+    actions = [
+        "Add Medicine",
+        "New Sale",
+        "Add Customer",
+        "Add Purchase"
+    ]
+
+    for action in actions:
+        action_button = tk.Button(
+            actions_frame,
+            text=action,
+            font=("Arial", 10, "bold"),
+            bg="#2563EB",
+            fg="white",
+            activebackground="#1D4ED8",
+            activeforeground="white",
+            relief="flat",
+            bd=0,
+            padx=18,
+            pady=12
+        )
+        action_button.pack(
+            side="left",
+            expand=True,
+            fill="x",
+            padx=5
+        )
+
+
     # Card Layout
     cards_frame.grid_columnconfigure(
         (0, 1, 2, 3),
