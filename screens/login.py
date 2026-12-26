@@ -4,6 +4,7 @@ import tkinter as tk
 from database import get_user_by_username
 from services.security import verify_password
 from screens.dashboard import show_dashboard
+from database import transaction
 
 
 def show_login(root):
@@ -170,6 +171,9 @@ def show_login(root):
             user = get_user_by_username(username)
 
             if user and verify_password(password, user[2]):
+                with transaction() as connection:
+                    connection.execute("INSERT INTO activity_log(user_id,action,details) VALUES(?,?,?)", (user[0], "login", "Successful login"))
+                root.unbind("<Return>")
                 show_dashboard(root)
 
             else:

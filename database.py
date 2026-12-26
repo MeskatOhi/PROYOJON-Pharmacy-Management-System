@@ -166,6 +166,10 @@ def initialize_database():
             details TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""")
+        medicine_columns = {row[1] for row in connection.execute("PRAGMA table_info(medicines)")}
+        for column in ("catalog_source", "catalog_reference"):
+            if column not in medicine_columns:
+                connection.execute(f"ALTER TABLE medicines ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
         for statement in (
             "CREATE INDEX IF NOT EXISTS idx_batches_medicine_expiry ON batches(medicine_id, expiry_date)",
             "CREATE INDEX IF NOT EXISTS idx_batches_expiry ON batches(expiry_date)",
@@ -176,7 +180,7 @@ def initialize_database():
             "CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(spent_at)",
         ):
             connection.execute(statement)
-        connection.execute("PRAGMA user_version = 1")
+        connection.execute("PRAGMA user_version = 2")
 
 
 def create_users_table():
@@ -206,20 +210,20 @@ def get_dashboard_summary():
         total_stock = connection.execute("SELECT COALESCE(SUM(quantity), 0) FROM batches").fetchone()[0]
         low_stock = connection.execute("""SELECT COUNT(*) FROM (
             SELECT m.id FROM medicines m LEFT JOIN batches b ON b.medicine_id = m.id
-            GROUP BY m.id HAVING COALESCE(SUM(b.quantity), 0) <= m.min_stock
+            GROUP BY m.id HAVING m.min_stock > 0 AND COALESCE(SUM(b.quantity), 0) <= m.min_stock
         )""").fetchone()[0]
         expiring = connection.execute("""SELECT COUNT(*) FROM batches
             WHERE quantity > 0 AND expiry_date >= date('now','localtime')
             AND expiry_date <= date('now','localtime','+90 days')""").fetchone()[0]
         today_sales, today_profit = connection.execute("""SELECT
-            COALESCE(SUM(total), 0),
-            COALESCE(SUM((SELECT COALESCE(SUM((si.unit_price-si.unit_cost)*si.quantity),0)
-                          FROM sale_items si WHERE si.sale_id=s.id)), 0)
-            FROM sales s WHERE date(sold_at)=date('now','localtime')""").fetchone()
+            COALESCE(SUM(s.total), 0),
+            COALESCE(SUM(s.total-(SELECT COALESCE(SUM(si.unit_cost*si.quantity),0)
+                                  FROM sale_items si WHERE si.sale_id=s.id)), 0)
+            FROM sales s WHERE date(s.sold_at,'localtime')=date('now','localtime')""").fetchone()
         customer_due = connection.execute("""SELECT
             COALESCE((SELECT SUM(total-paid_amount) FROM sales WHERE customer_id IS NOT NULL AND is_free=0),0)
-            - COALESCE((SELECT SUM(amount) FROM customer_payments),0)""").fetchone()[0]
-        recent_sales = connection.execute("""SELECT s.sold_at, s.invoice_number,
+            - COALESCE((SELECT SUM(amount) FROM customer_payments WHERE sale_id IS NULL),0)""").fetchone()[0]
+        recent_sales = connection.execute("""SELECT datetime(s.sold_at,'localtime') AS sold_at, s.invoice_number,
             COALESCE(c.name, 'Walk-in') AS customer, s.total, s.payment_method
             FROM sales s LEFT JOIN customers c ON c.id=s.customer_id
             ORDER BY s.id DESC LIMIT 8""").fetchall()

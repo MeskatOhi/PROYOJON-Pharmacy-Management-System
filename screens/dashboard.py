@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import messagebox
 
 from database import get_dashboard_summary
+from components.sidebar import add_sidebar
 
 
 BLUE = "#2563EB"
@@ -21,7 +22,8 @@ def _open_module(root, module_name):
         show_dashboard(root)
         return
     if module_name == "Settings":
-        messagebox.showinfo("Settings", "Settings and account management are not available yet.", parent=root)
+        from screens.settings import show_screen
+        show_screen(root)
         return
     module_files = {
         "Medicines": "medicines",
@@ -30,6 +32,7 @@ def _open_module(root, module_name):
         "Customers": "customers",
         "Purchases": "purchases",
         "Reports": "reports",
+        "Expenses": "expenses",
     }
     try:
         module = __import__(f"screens.{module_files[module_name]}", fromlist=["show_screen"])
@@ -60,77 +63,7 @@ def show_dashboard(root):
 
     dashboard_frame.pack(fill="both", expand=True)
 
-    # Left Sidebar
-    sidebar = tk.Frame(
-        dashboard_frame,
-        bg="#FFFFFF",
-        width=250
-    )
-
-    sidebar.pack(side="left", fill="y")
-    sidebar.pack_propagate(False)
-
-    # Pharmacy Name
-    logo_label = tk.Label(
-        sidebar,
-        text="PROYOJON",
-        font=("Arial", 22, "bold"),
-        fg=BLUE,
-        bg="white"
-    )
-
-    logo_label.pack(pady=(35, 45))
-
- 
-  
-   
- 
-  
-    # Sidebar Menu
-    menu_items = [
-        "Dashboard",
-        "Medicines",
-        "Inventory",
-        "Sales",
-        "Customers",
-        "Purchases",
-        "Reports",
-        "Settings"
-    ]
-
-    for item in menu_items:
-
-        menu_button = tk.Frame(
-            sidebar,
-            bg=BLUE if item == "Dashboard" else "#FFFFFF",
-            height=45
-        )
-
-        menu_button.pack(
-            fill="x",
-            padx=10,
-            pady=4
-        )
-
-        menu_button.pack_propagate(False)
-
-        menu_label = tk.Label(
-            menu_button,
-            text=item,
-            font=("Arial", 12, "bold"),
-            bg=BLUE if item == "Dashboard" else "#FFFFFF",
-            fg="white" if item == "Dashboard" else TEXT,
-            anchor="w"
-        )
-
-        menu_label.pack(
-            fill="both",
-            expand=True,
-            padx=20
-        )
-        menu_label.bind("<Button-1>", lambda event, name=item: _open_module(root, name))
-        menu_button.bind("<Button-1>", lambda event, name=item: _open_module(root, name))
-        menu_label.configure(cursor="hand2")
+    add_sidebar(root, dashboard_frame, "Dashboard")
 
     # Main Content Area
     content_area = tk.Frame(
@@ -338,16 +271,17 @@ def show_dashboard(root):
 
     # Quick Action Buttons
     actions = [
-        "Add Medicine",
-        "New Sale",
-        "Add Customer",
-        "Add Purchase"
+        ("Add Medicine", "Medicines"),
+        ("New Sale", "Sales"),
+        ("Add Customer", "Customers"),
+        ("Add Purchase", "Purchases"),
     ]
 
-    for action in actions:
+    for action, module_name in actions:
         action_button = tk.Button(
             actions_frame,
             text=action,
+            command=lambda name=module_name: _open_module(root, name),
             font=("Arial", 10, "bold"),
             bg="#2563EB",
             fg="white",
@@ -364,110 +298,3 @@ def show_dashboard(root):
             fill="x",
             padx=5
         )
-
-
-    # Card Layout
-    cards_frame.grid_columnconfigure(
-        (0, 1, 2, 3),
-        weight=1
-    )
-
-    # Total Medicines Card
-    total_card = tk.Frame(
-        cards_frame,
-        bg="white",
-        height=130
-    )
-    total_card.grid(row=0, column=0, sticky="nsew", padx=8)
-    total_card.pack_propagate(False)
-
-    tk.Label(
-        total_card,
-        text="Total Medicines",
-        font=("Arial", 11),
-        fg="#64748B",
-        bg="white"
-    ).pack(anchor="w", padx=15, pady=(20, 10))
-
-    tk.Label(
-        total_card,
-        text="--",
-        font=("Arial", 25, "bold"),
-        fg="#2563EB",
-        bg="white"
-    ).pack(anchor="w", padx=15)
-
-    # Low Stock Card
-    low_stock_card = tk.Frame(
-        cards_frame,
-        bg="white",
-        height=130
-    )
-    low_stock_card.grid(row=0, column=1, sticky="nsew", padx=8)
-    low_stock_card.pack_propagate(False)
-
-    tk.Label(
-        low_stock_card,
-        text="Low Stock",
-        font=("Arial", 11),
-        fg="#64748B",
-        bg="white"
-    ).pack(anchor="w", padx=15, pady=(20, 10))
-
-    tk.Label(
-        low_stock_card,
-        text="--",
-        font=("Arial", 25, "bold"),
-        fg="#DC2626",
-        bg="white"
-    ).pack(anchor="w", padx=15)
-
-    # Today's Sales Card
-    sales_card = tk.Frame(
-        cards_frame,
-        bg="white",
-        height=130
-    )
-    sales_card.grid(row=0, column=2, sticky="nsew", padx=8)
-    sales_card.pack_propagate(False)
-
-    tk.Label(
-        sales_card,
-        text="Today's Sales",
-        font=("Arial", 11),
-        fg="#64748B",
-        bg="white"
-    ).pack(anchor="w", padx=15, pady=(20, 10))
-
-    tk.Label(
-        sales_card,
-        text="৳ --",
-        font=("Arial", 25, "bold"),
-        fg="#16A34A",
-        bg="white"
-    ).pack(anchor="w", padx=15)
-
-    # Customer Due Card
-    due_card = tk.Frame(
-        cards_frame,
-        bg="white",
-        height=130
-    )
-    due_card.grid(row=0, column=3, sticky="nsew", padx=8)
-    due_card.pack_propagate(False)
-
-    tk.Label(
-        due_card,
-        text="Customer Due",
-        font=("Arial", 11),
-        fg="#64748B",
-        bg="white"
-    ).pack(anchor="w", padx=15, pady=(20, 10))
-
-    tk.Label(
-        due_card,
-        text="৳ --",
-        font=("Arial", 25, "bold"),
-        fg="#D97706",
-        bg="white"
-    ).pack(anchor="w", padx=15)

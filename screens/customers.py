@@ -2,15 +2,11 @@ import tkinter as tk
 from tkinter import messagebox, ttk, simpledialog
 
 from database import get_connection, transaction
+from components.sidebar import screen_frame
 
 
 def show_screen(root):
-    for widget in root.winfo_children():
-        widget.destroy()
-    root.title("PROYOJON - Customers")
-    frame = tk.Frame(root, bg="#F3F6FC")
-    frame.pack(fill="both", expand=True, padx=24, pady=20)
-    tk.Label(frame, text="Customers and Due Payments", font=("Arial", 22, "bold"), bg="#F3F6FC", fg="#1E293B").pack(anchor="w", pady=(0, 14))
+    frame = screen_frame(root, "Customers")
     form = tk.Frame(frame, bg="#F3F6FC")
     form.pack(fill="x", pady=(0, 10))
     entries = []
@@ -32,7 +28,7 @@ def show_screen(root):
         with get_connection() as connection:
             rows = connection.execute("""SELECT c.id,c.name,c.phone,c.address,
                 COALESCE((SELECT SUM(s.total) FROM sales s WHERE s.customer_id=c.id),0),
-                COALESCE((SELECT SUM(s.total-s.paid_amount) FROM sales s WHERE s.customer_id=c.id AND s.is_free=0),0)
+                COALESCE((SELECT SUM(CASE WHEN s.is_free=0 THEN s.total-s.paid_amount ELSE 0 END) FROM sales s WHERE s.customer_id=c.id),0)
                 - COALESCE((SELECT SUM(p.amount) FROM customer_payments p WHERE p.customer_id=c.id AND p.sale_id IS NULL),0)
                 FROM customers c WHERE c.name LIKE ? OR c.phone LIKE ? ORDER BY c.name COLLATE NOCASE""", (f"%{search}%",) * 2).fetchall()
         for row in rows:
@@ -79,10 +75,34 @@ def show_screen(root):
             entry.delete(0, tk.END)
             entry.insert(0, value)
         def save_edit():
+            if not entries[0].get().strip():
+                messagebox.showerror("Validation", "Customer name is required.", parent=root)
+                return
             with transaction() as connection:
                 connection.execute("UPDATE customers SET name=?,phone=?,address=? WHERE id=?", (entries[0].get().strip(), entries[1].get().strip(), entries[2].get().strip(), customer_id))
             refresh()
+            edit_button.config(command=edit_customer, text="Edit selected")
         edit_button.config(command=save_edit, text="Save edit")
+
+    def history():
+        chosen = table.selection()
+        if not chosen:
+            messagebox.showinfo("Select customer", "Select a customer first.", parent=root)
+            return
+        customer_id = table.item(chosen[0], "values")[0]
+        with get_connection() as connection:
+            sales = connection.execute("SELECT datetime(sold_at,'localtime'),invoice_number,total,paid_amount FROM sales WHERE customer_id=? ORDER BY id DESC", (customer_id,)).fetchall()
+            payments = connection.execute("SELECT datetime(paid_at,'localtime'),amount,payment_method,note FROM customer_payments WHERE customer_id=? ORDER BY id DESC", (customer_id,)).fetchall()
+        dialog = tk.Toplevel(root)
+        dialog.title("Customer transaction history")
+        history_table = ttk.Treeview(dialog, columns=("date", "reference", "amount", "paid"), show="headings")
+        for key, label in zip(("date", "reference", "amount", "paid"), ("Date", "Invoice / payment", "Amount ৳", "Paid ৳")):
+            history_table.heading(key, text=label)
+        history_table.pack(fill="both", expand=True, padx=12, pady=12)
+        for row in sales:
+            history_table.insert("", "end", values=tuple(row))
+        for row in payments:
+            history_table.insert("", "end", values=(row[0], row[3] or row[2], row[1], row[1]))
 
     actions = tk.Frame(frame, bg="#F3F6FC")
     actions.pack(fill="x", pady=10)
@@ -90,6 +110,7 @@ def show_screen(root):
     edit_button = tk.Button(actions, text="Edit selected", command=edit_customer, padx=12, pady=7)
     edit_button.pack(side="left", padx=4)
     tk.Button(actions, text="Record repayment", command=payment, padx=12, pady=7).pack(side="left", padx=4)
+    tk.Button(actions, text="Transaction history", command=history, padx=12, pady=7).pack(side="left", padx=4)
     search_entry = tk.Entry(actions, width=30)
     search_entry.pack(side="right", ipady=5)
     search_entry.bind("<KeyRelease>", lambda _event: refresh())

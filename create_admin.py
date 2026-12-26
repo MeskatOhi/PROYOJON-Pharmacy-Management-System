@@ -1,10 +1,12 @@
 
 from database import create_users_table, create_admin_user
+from services.backup import create_backup
 from services.security import hash_password
 from getpass import getpass
 
 
 # Create Users Table
+create_backup()
 create_users_table()
 
 print("=== PROYOJON ADMIN SETUP ===")
